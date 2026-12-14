@@ -1319,10 +1319,45 @@ function updateEffects(dt) {
     p.y -= CONFIG.FX.POPUP_RISE * dt;
   }
 }
+function updatePickups(dt) {
+  if (G.boostTimer > 0) G.boostTimer = Math.max(0, G.boostTimer - dt);
+  if (G.shieldTimer > 0) G.shieldTimer = Math.max(0, G.shieldTimer - dt);
+  if (!Array.isArray(G.pickups)) G.pickups = [];
+  if (G.distance >= (G.nextPickupDist || 260)) {
+    const types = ['cha', 'bell', 'fare'];
+    const kind = pick(G.rng, types);
+    const lane = Math.floor(G.rng() * 4);
+    G.pickups.push({ kind, x: laneX(lane), y: -80, active: true });
+    G.nextPickupDist = G.distance + 240 + G.rng() * 180;
+  }
+  const dy = G.player.speed * dt;
+  for (const pk of G.pickups) {
+    if (!pk.active) continue;
+    pk.y += dy;
+    if (pk.y > H + 120) { pk.active = false; continue; }
+    if (Math.abs(pk.x - G.player.x) < 34 && Math.abs(pk.y - G.player.y) < 34) {
+      pk.active = false;
+      if (pk.kind === 'cha') {
+        G.boostTimer = 5.0;
+        G.player.speed = Math.min(CONFIG.PLAYER.MAX_SPEED * 1.25, G.player.speed + 120);
+        if (typeof toast === 'function') toast('গরম চা! স্পিড বুস্ট ⚡', COL.yellow);
+      } else if (pk.kind === 'bell') {
+        G.shieldTimer = 7.0;
+        if (typeof toast === 'function') toast('সুরক্ষা শিল্ড সক্রিয়! 🛡️', '#8be0c8');
+      } else {
+        G.squeezes += 2;
+        G.combo = Math.min(5, G.combo + 1);
+        if (typeof toast === 'function') toast('ভালো ভাড়া! +৳১০০ বোনাস 💰', '#ffe17d');
+      }
+    }
+  }
+  if (G.pickups.length > 16) G.pickups = G.pickups.filter((pk) => pk.active);
+}
 function update(dt) {
   if (G.state !== 'play') return;
   G.elapsed += dt;
   updatePlayer(dt);
+  updatePickups(dt);
   G.spawnAccum -= dt * G.player.speed / CONFIG.ROUTE.PX_PER_METER;
   if (G.spawnAccum <= 0) {
     spawnRow();
@@ -1373,6 +1408,11 @@ function startRide(forcedSeed, requestedDestination) {
   G.bestCombo = 1;
   G.clean = 0;
   G.elapsed = 0;
+  G.weather = G.rng() < 0.35 ? 'rain' : 'clear';
+  G.boostTimer = 0;
+  G.shieldTimer = 0;
+  G.pickups = [];
+  G.nextPickupDist = 260;
   G.horn = CONFIG.HORN.START;
   G.hornFull = true;
   G.honkCd = 0;
@@ -1592,6 +1632,13 @@ window.addEventListener('keydown', (e) => {
   }
   if (c === 'KeyC') {
     if (!e.repeat && !alreadyHeld) switchRideCamera();
+    return;
+  }
+  if (c === 'KeyT') {
+    if (!e.repeat && !alreadyHeld && G.state === 'play') {
+      G.weather = G.weather === 'rain' ? 'clear' : 'rain';
+      if (typeof toast === 'function') toast(G.weather === 'rain' ? 'বৃষ্টি শুরু হয়েছে!' : 'আকাশ পরিষ্কার!', COL.cream);
+    }
     return;
   }
   const driving = ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(c);
@@ -3415,6 +3462,7 @@ function drawCornerButtons() {
   ctx.restore();
 }
 function drawHUD() {
+  drawWeatherOverlay();
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -3500,6 +3548,43 @@ function drawHUD() {
   drawDhakaMiniMap(CONFIG.MAP.MINI, G.place, progress(), false);
   drawRideCameraButton();
   drawHudActionButtons();
+  drawBoostBadges();
+}
+function drawWeatherOverlay() {
+  if (G.weather !== 'rain' || G.state !== 'play') return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,38,44,.14)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(205,232,240,.35)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let i = 0; i < 48; i++) {
+    const rx = ((i * 97 + T * 260) % (W + 80)) - 40;
+    const ry = ((i * 53 + T * 720) % (H + 60)) - 30;
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx - 8, ry + 22);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+function drawBoostBadges() {
+  if (G.state !== 'play') return;
+  let bx = 24, by = 176;
+  ctx.save();
+  if (G.boostTimer > 0) {
+    roundRect(ctx, bx, by, 148, 26, 13);
+    ctx.fillStyle = 'rgba(227,91,43,.88)'; ctx.fill();
+    font(ctx, 10, 800); ctx.fillStyle = '#fff8e7';
+    centerText(ctx, '⚡ চা বুস্ট: ' + G.boostTimer.toFixed(1) + 's', bx + 74, by + 17);
+    by += 32;
+  }
+  if (G.shieldTimer > 0) {
+    roundRect(ctx, bx, by, 148, 26, 13);
+    ctx.fillStyle = 'rgba(28,107,98,.9)'; ctx.fill();
+    font(ctx, 10, 800); ctx.fillStyle = '#e7fff8';
+    centerText(ctx, '🛡️ শিল্ড: ' + G.shieldTimer.toFixed(1) + 's', bx + 74, by + 17);
+  }
+  ctx.restore();
 }
 function drawHudActionButtons() {
   const m = CONFIG.UI.MUTE, p = CONFIG.UI.PAUSE;

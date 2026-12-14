@@ -12,8 +12,10 @@
   - 🛺 **Realistic 3-Wheeler CNG** with mustard-yellow canvas canopy, protective rear grille, and Dhaka Metro plate.
   - 🚌 **Dhaka Local Buses** with roof luggage racks, backlit destination boards (`DHAKA LOCAL` / `MIRPUR - 10`), and tail lights.
   - 🚗 Cars, motorcycles, pedestrians, cows, and potholes.
+- **Dynamic Weather**: Toggle **Monsoon Rain** (`T`) with raindrop streaks anytime during a ride.
+- **Street Power-Ups**: Collect **Cha (চা)** for a Speed Boost, **Brass Bell** for a Shield, and **Bonus Fare** for extra Taka (`+৳১০০`).
 - **Interactive Dhaka Route Map**: View your journey from **Sadarghat** to **Mirpur, Uttara, Dhanmondi, Gulshan**, and more (`V`).
-- **Bangla In-Game HUD & Controls**: Clear Bangla status messages, glassmorphic HUD, and clickable **Mute** (`🔊`) & **Pause** (`⏸`) buttons.
+- **Bangla In-Game HUD & Controls**: Clear Bangla status messages, glassmorphic HUD, live boost/shield badges, and clickable **Mute** (`🔊`) & **Pause** (`⏸`) buttons.
 - **Zero Build Step**: Pure HTML5, CSS, and Canvas 2D in a single `index.html` file.
 
 ---
@@ -28,6 +30,7 @@
 | `H` or `Shift` | Honk Horn |
 | `C` | Switch Camera (Rider POV / Chase Cam) |
 | `V` | Open / Close Dhaka Route Map |
+| `T` | Toggle Monsoon Rain Weather |
 | `P` or `Esc` | Pause / Resume |
 | `R` | Quick Restart (when paused) |
 | `M` | Mute / Unmute Sound |
